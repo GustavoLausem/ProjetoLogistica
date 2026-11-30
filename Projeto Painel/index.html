@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff7a00">
+<title>Controle de Máquinas - Café Cruzeiro do Sul</title>
+<style>
+  :root {
+    --laranja:#ff7a00; --laranja-escuro:#d96300;
+    --verde:#12b76a; --verde-escuro:#0b8f52;
+    --azul:#3b6cf4; --roxo:#7a5af8; --amarelo:#f5a300; --vermelho:#f04438;
+    --lateral:#1f2a24; --fundo:#f1f5f2; --branco:#ffffff; --texto:#1c2b22; --suave:#6b7a70;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:'Segoe UI', Arial, sans-serif; background:var(--fundo); color:var(--texto); display:flex; min-height:100vh; }
+
+  /* ===== computador: menu lateral ===== */
+  aside { width:230px; background:var(--lateral); color:var(--branco); padding:22px 14px; flex-shrink:0; position:sticky; top:0; height:100vh; }
+  .logo { font-size:20px; font-weight:800; margin:0 8px 28px; line-height:1.2; }
+  .logo span { color:var(--laranja); }
+  .logo small { font-weight:400; font-size:12px; color:#9fb0a6; }
+  .menu button { display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; color:#c8d3cc; padding:13px 14px; margin-bottom:6px; font-size:15px; border-radius:12px; cursor:pointer; text-align:left; font-family:inherit; }
+  .menu button:hover { background:rgba(255,255,255,.08); }
+  .menu button.ativo { background:var(--laranja); color:var(--branco); font-weight:700; box-shadow:0 4px 12px rgba(255,122,0,.4); }
+  .menu .icone { font-size:18px; }
+
+  .principal { flex:1; padding:26px 30px; min-width:0; }
+  .topo { margin-bottom:22px; }
+  .topo h1 { margin:0; font-size:26px; }
+  .topo small { color:var(--suave); text-transform:capitalize; }
+
+  section { display:none; }
+  section.ativa { display:block; }
+
+  /* ===== cartões de resumo ===== */
+  .titulo-grupo { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--suave); font-weight:700; margin:0 0 10px; }
+  .cartoes { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; margin-bottom:22px; }
+  .cartao { background:var(--branco); border-radius:18px; padding:16px 18px; box-shadow:0 2px 10px rgba(20,40,30,.08); border-left:6px solid var(--verde); cursor:pointer; transition:transform .15s; }
+  .cartao:active { transform:scale(.97); }
+  .cartao .numero { font-size:32px; font-weight:800; line-height:1; }
+  .cartao .rotulo { color:var(--suave); margin-top:6px; font-size:13px; }
+  .cartao.c-total { border-left-color:var(--texto); }
+  .cartao.c-disponivel { border-left-color:var(--verde); background:linear-gradient(135deg,#e7f9ef,#ffffff); }
+  .cartao.c-disponivel .numero { color:var(--verde-escuro); }
+  .cartao.c-processo { border-left-color:var(--laranja); }
+  .cartao.c-processo .numero { color:var(--laranja); }
+  .cartao.c-peca { border-left-color:var(--amarelo); }
+  .cartao.c-peca .numero { color:var(--amarelo); }
+  .cartao.c-cliente { border-left-color:var(--azul); }
+  .cartao.c-cliente .numero { color:var(--azul); }
+  .cartao.c-atraso { border-left-color:var(--vermelho); background:linear-gradient(135deg,#fff1f0,#ffffff); }
+  .cartao.c-atraso .numero { color:var(--vermelho); }
+
+  .caixa { background:var(--branco); border-radius:18px; padding:22px; box-shadow:0 2px 10px rgba(20,40,30,.08); }
+  .caixa h2 { margin:0 0 16px; font-size:18px; }
+  .filtros { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .filtros input { flex:1; min-width:200px; }
+  .filtros select { width:230px; }
+
+  label { display:block; margin:14px 0 6px; font-weight:600; font-size:14px; }
+  input, select, textarea { width:100%; padding:13px 14px; border:1.5px solid #d6ded9; border-radius:12px; font-size:16px; background:var(--branco); font-family:inherit; color:var(--texto); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--laranja); box-shadow:0 0 0 3px rgba(255,122,0,.18); }
+  .formulario { max-width:560px; }
+  .botao { margin-top:20px; width:100%; background:linear-gradient(135deg, var(--laranja), var(--laranja-escuro)); color:var(--branco); border:none; padding:16px 26px; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(255,122,0,.35); font-family:inherit; }
+  .botao:active { transform:scale(.98); }
+  .botao.verde { background:linear-gradient(135deg, var(--verde), var(--verde-escuro)); box-shadow:0 4px 12px rgba(18,183,106,.35); }
+
+  /* ===== tabela (computador) ===== */
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; padding:12px 10px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--suave); border-bottom:2px solid #e4ebe6; }
+  td { padding:13px 10px; border-bottom:1px solid #edf1ee; font-size:14px; vertical-align:middle; }
+  tbody tr:hover { background:#f7faf8; }
+  tr.atrasado td { background:#fff1f0; color:#b42318; font-weight:700; }
+
+  /* ===== botões pequenos de ação ===== */
+  .acao { display:inline-block; border:none; border-radius:10px; padding:8px 12px; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; margin:2px 4px 2px 0; }
+  .acao.mapa { background:#e3f0ff; color:#1d4ed8; }
+  .acao.mover { background:#fff0e0; color:var(--laranja-escuro); }
+  .acao.liberar { background:#d1fadf; color:var(--verde-escuro); }
+  .acao.sair { background:#e8e4ff; color:#5b3fd1; }
+
+  /* ===== lista em cartões (celular) ===== */
+  #listaCartoes { display:none; }
+  .maq { border:1.5px solid #e4ebe6; border-radius:16px; padding:14px 16px; margin-bottom:12px; background:var(--branco); }
+  .maq.atrasado { background:#fff1f0; border-color:#f9b4ae; }
+  .maq-topo { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .maq-pat { font-size:20px; font-weight:800; }
+  .maq-modelo { font-size:15px; font-weight:600; margin-bottom:6px; }
+  .maq-linha { font-size:13px; color:var(--suave); margin-top:3px; }
+  .maq-linha b { color:var(--texto); }
+  .maq.atrasado .maq-linha.alerta { color:#b42318; font-weight:700; }
+  .maq-acoes { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+  .maq-acoes .acao { padding:11px 14px; font-size:14px; margin:0; }
+
+  .etiqueta { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; white-space:nowrap; background:#d1fadf; color:var(--verde-escuro); }
+  .etiqueta.revisao { background:#ede9fe; color:#5b3fd1; }
+  .etiqueta.peca { background:#fff3cd; color:#9a6700; }
+  .etiqueta.processo { background:#ffe8cc; color:var(--laranja-escuro); }
+  .etiqueta.pronta { background:#d1fadf; color:var(--verde-escuro); }
+  .etiqueta.cliente { background:#dbe5ff; color:#2447b8; }
+  .etiqueta.emprestada { background:#fde2f3; color:#a11d79; }
+  .etiqueta.estoque { background:#e6ebe8; color:#43524a; }
+
+  .aviso { margin-top:14px; font-weight:700; }
+  .aviso.erro { color:var(--vermelho); }
+  .aviso.ok { color:var(--verde-escuro); }
+  .vazio { text-align:center; color:var(--suave); padding:24px 0; }
+  .dica { font-size:13px; color:var(--suave); margin-top:4px; }
+
+  /* ===== celular: menu embaixo, estilo aplicativo ===== */
+  @media (max-width:760px) {
+    body { flex-direction:column; }
+    aside { position:fixed; bottom:0; left:0; right:0; top:auto; width:100%; height:auto; z-index:10; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow:0 -4px 16px rgba(0,0,0,.25); }
+    .logo { display:none; }
+    .menu { display:flex; gap:4px; }
+    .menu button { flex-direction:column; gap:2px; justify-content:center; text-align:center; padding:8px 4px; margin:0; font-size:12px; flex:1; border-radius:12px; }
+    .menu .icone { font-size:22px; }
+    .principal { padding:0 14px 96px; }
+    .topo { margin:0 -14px 16px; padding:18px 18px 16px; background:linear-gradient(135deg, var(--laranja), var(--laranja-escuro)); color:var(--branco); border-radius:0 0 22px 22px; }
+    .topo h1 { font-size:22px; }
+    .topo small { color:rgba(255,255,255,.85); }
+    .cartoes { grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+    .cartao { padding:14px; border-radius:16px; }
+    .cartao .numero { font-size:28px; }
+    .cartao .rotulo { font-size:12px; }
+    .caixa { padding:16px; border-radius:16px; }
+    .filtros { flex-direction:column; gap:10px; }
+    .filtros input, .filtros select { width:100%; min-width:0; }
+    table { display:none; }
+    #listaCartoes { display:block; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="logo">Café <span>Cruzeiro</span> do Sul<br><small>Controle de máquinas</small></div>
+  <div class="menu">
+    <button class="ativo" data-tela="lista"><span class="icone">📊</span><span>Painel</span></button>
+    <button data-tela="entrada"><span class="icone">🔧</span><span>Entrada</span></button>
+    <button data-tela="saida"><span class="icone">🚚</span><span>Saída</span></button>
+  </div>
+</aside>
+
+<div class="principal">
+
+  <!-- ============ PAINEL ============ -->
+  <section id="lista" class="ativa">
+    <div class="topo"><h1>Painel de máquinas</h1><small id="dataHoje"></small></div>
+
+    <div class="titulo-grupo">Visão geral</div>
+    <div class="cartoes">
+      <div class="cartao c-total" data-filtro=""><div class="numero" id="nTotal">0</div><div class="rotulo">Total de máquinas</div></div>
+      <div class="cartao c-cliente" data-filtro="fora"><div class="numero" id="nCliente">0</div><div class="rotulo">No cliente / emprestadas</div></div>
+      <div class="cartao c-atraso" data-filtro="atrasadas"><div class="numero" id="nAtraso">0</div><div class="rotulo">Empréstimos vencidos</div></div>
+    </div>
+
+    <div class="titulo-grupo">Disponíveis para locar</div>
+    <div class="cartoes">
+      <div class="cartao c-disponivel" data-filtro="disponiveis"><div class="numero" id="nDisponivel">0</div><div class="rotulo">Prontas na oficina + estoque</div></div>
+    </div>
+
+    <div class="titulo-grupo">Dentro da oficina</div>
+    <div class="cartoes">
+      <div class="cartao c-processo" data-filtro="Em revisão"><div class="numero" id="nRevisao">0</div><div class="rotulo">Em revisão</div></div>
+      <div class="cartao c-processo" data-filtro="Em processo"><div class="numero" id="nProcesso">0</div><div class="rotulo">Em processo</div></div>
+      <div class="cartao c-peca" data-filtro="Aguardando peça"><div class="numero" id="nPeca">0</div><div class="rotulo">Aguardando peça</div></div>
+    </div>
+
+    <div class="caixa">
+      <h2>Lista de máquinas</h2>
+      <div class="filtros">
+        <input type="search" id="busca" placeholder="Buscar patrimônio, modelo ou cliente">
+        <select id="filtroStatus">
+          <option value="">Todos os status</option>
+          <option value="disponiveis">Disponíveis para locar</option>
+          <option value="Pronta na oficina">Pronta na oficina</option>
+          <option value="No estoque">No estoque</option>
+          <option value="Em revisão">Em revisão</option>
+          <option value="Em processo">Em processo</option>
+          <option value="Aguardando peça">Aguardando peça</option>
+          <option value="No cliente">No cliente</option>
+          <option value="Emprestada">Emprestada</option>
+          <option value="fora">Fora (cliente + emprestadas)</option>
+          <option value="atrasadas">Empréstimos vencidos</option>
+        </select>
+      </div>
+      <table>
+        <thead><tr><th>Patrimônio</th><th>Modelo</th><th>Status</th><th>Cliente</th><th>Motivo</th><th>Data</th><th>Prazo</th><th>Ações</th></tr></thead>
+        <tbody id="corpoTabela"></tbody>
+      </table>
+      <div id="listaCartoes"></div>
+    </div>
+  </section>
+
+  <!-- ============ ENTRADA ============ -->
+  <section id="entrada">
+    <div class="topo"><h1>Entrada na oficina</h1><small>Registre a máquina que chegou</small></div>
+    <div class="caixa formulario">
+      <form id="formEntrada">
+        <label>Patrimônio</label>
+        <input type="text" id="entPatrimonio" inputmode="numeric" required>
+        <label>Modelo</label>
+        <select id="entModelo" required></select>
+        <label>Cliente de origem</label>
+        <input type="text" id="entCliente" required>
+        <label>Endereço do cliente (para o mapa)</label>
+        <input type="text" id="entEndereco" placeholder="Rua, número, bairro, cidade">
+        <label>Motivo</label>
+        <select id="entMotivo">
+          <option>Defeito</option>
+          <option>Limpeza</option>
+          <option>Revisão</option>
+          <option>Retirada de evento</option>
+        </select>
+        <label>Etapa na oficina</label>
+        <select id="entEtapa">
+          <option>Em revisão</option>
+          <option>Em processo</option>
+          <option>Aguardando peça</option>
+          <option>Pronta na oficina</option>
+        </select>
+        <label>Defeito (se houver)</label>
+        <textarea id="entDefeito" rows="3"></textarea>
+        <button class="botao" type="submit">Dar entrada na oficina</button>
+        <div id="msgEntrada" class="aviso"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ SAÍDA ============ -->
+  <section id="saida">
+    <div class="topo"><h1>Saída para o cliente</h1><small>Registre a máquina que saiu</small></div>
+    <div class="caixa formulario">
+      <form id="formSaida">
+        <label>Patrimônio da máquina</label>
+        <input type="text" id="saiPatrimonio" inputmode="numeric" required>
+        <div class="dica">Só máquinas disponíveis (prontas ou no estoque) podem sair.</div>
+        <label>Cliente de destino</label>
+        <input type="text" id="saiCliente" required>
+        <label>Endereço do cliente (para o mapa)</label>
+        <input type="text" id="saiEndereco" placeholder="Rua, número, bairro, cidade">
+        <label>Tipo de saída</label>
+        <select id="saiTipo">
+          <option value="No cliente">Definitiva (máquina do cliente)</option>
+          <option value="Emprestada">Empréstimo temporário</option>
+        </select>
+        <label>Prazo previsto de devolução (só para empréstimo)</label>
+        <input type="date" id="saiPrazo">
+        <button class="botao" type="submit">Registrar saída</button>
+        <div id="msgSaida" class="aviso"></div>
+      </form>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const CHAVE = "maquinasCruzeiro2";
+  const MODELOS = ["Logic","Villa","Viena Plus","Talea","Divina","Titanium","Pannarello","Besana","Naviglio","Unica","Colibri C3","Colibri C5","Krea","Solista","Koro","Korinto","Supra"];
+  const ETAPAS_OFICINA = ["Em revisão","Em processo","Aguardando peça"];
+  const DISPONIVEIS = ["Pronta na oficina","No estoque"];
+
+  function hoje() { return new Date().toISOString().slice(0,10); }
+  function formatar(d) { return d ? d.split("-").reverse().join("/") : ""; }
+
+  function carregar() {
+    const salvo = localStorage.getItem(CHAVE);
+    if (salvo) return JSON.parse(salvo);
+    const exemplo = [
+      { patrimonio:"1001", modelo:"Villa", status:"No estoque", cliente:"", endereco:"", motivo:"", defeito:"", data:hoje(), prazo:"" },
+      { patrimonio:"1002", modelo:"Logic", status:"No cliente", cliente:"Padaria Central", endereco:"Av. Brasil, 500, Presidente Prudente", motivo:"", defeito:"", data:hoje(), prazo:"" },
+      { patrimonio:"1003", modelo:"Colibri C3", status:"Em revisão", cliente:"Restaurante Sabor", endereco:"Rua Tenente Nicolau Maffei, 200, Presidente Prudente", motivo:"Defeito", defeito:"Não aquece a água", data:hoje(), prazo:"" },
+      { patrimonio:"1004", modelo:"Divina", status:"Emprestada", cliente:"Café da Praça", endereco:"Praça 9 de Julho, Presidente Prudente", motivo:"", defeito:"", data:hoje(), prazo:"2026-01-10" },
+      { patrimonio:"1005", modelo:"Talea", status:"Aguardando peça", cliente:"Hotel Central", endereco:"Rua Siqueira Campos, 300, Presidente Prudente", motivo:"Defeito", defeito:"Bomba com vazamento", data:hoje(), prazo:"" },
+      { patrimonio:"1006", modelo:"Viena Plus", status:"Pronta na oficina", cliente:"", endereco:"", motivo:"Limpeza", defeito:"", data:hoje(), prazo:"" }
+    ];
+    localStorage.setItem(CHAVE, JSON.stringify(exemplo));
+    return exemplo;
+  }
+  function salvar(lista) { localStorage.setItem(CHAVE, JSON.stringify(lista)); }
+
+  let maquinas = carregar();
+
+  document.getElementById("dataHoje").textContent = new Date().toLocaleDateString("pt-BR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+
+  const selModelo = document.getElementById("entModelo");
+  MODELOS.forEach(m => { const o = document.createElement("option"); o.textContent = m; selModelo.appendChild(o); });
+
+  function irParaTela(id) {
+    document.querySelectorAll(".menu button").forEach(b => b.classList.toggle("ativo", b.dataset.tela === id));
+    document.querySelectorAll("section").forEach(s => s.classList.toggle("ativa", s.id === id));
+    desenharTudo();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".menu button").forEach(btn => {
+    btn.addEventListener("click", () => irParaTela(btn.dataset.tela));
+  });
+
+  // tocar num cartão de resumo filtra a lista
+  document.querySelectorAll(".cartao").forEach(c => {
+    c.addEventListener("click", () => {
+      document.getElementById("filtroStatus").value = c.dataset.filtro;
+      desenharTabela();
+      document.querySelector(".caixa").scrollIntoView({ behavior:"smooth" });
+    });
+  });
+
+  function classeStatus(s) {
+    if (s === "Em revisão") return "etiqueta revisao";
+    if (s === "Em processo") return "etiqueta processo";
+    if (s === "Aguardando peça") return "etiqueta peca";
+    if (s === "Pronta na oficina") return "etiqueta pronta";
+    if (s === "No cliente") return "etiqueta cliente";
+    if (s === "Emprestada") return "etiqueta emprestada";
+    return "etiqueta estoque";
+  }
+  function estaAtrasada(m) { return m.status === "Emprestada" && m.prazo && m.prazo < hoje(); }
+  function estaDisponivel(m) { return DISPONIVEIS.includes(m.status); }
+  function estaFora(m) { return m.status === "No cliente" || m.status === "Emprestada"; }
+
+  function desenharCartoes() {
+    const conta = f => maquinas.filter(f).length;
+    document.getElementById("nTotal").textContent = maquinas.length;
+    document.getElementById("nCliente").textContent = conta(estaFora);
+    document.getElementById("nAtraso").textContent = conta(estaAtrasada);
+    document.getElementById("nDisponivel").textContent = conta(estaDisponivel);
+    document.getElementById("nRevisao").textContent = conta(m => m.status === "Em revisão");
+    document.getElementById("nProcesso").textContent = conta(m => m.status === "Em processo");
+    document.getElementById("nPeca").textContent = conta(m => m.status === "Aguardando peça");
+  }
+
+  function passaNoFiltro(m) {
+    const termo = document.getElementById("busca").value.toLowerCase();
+    const filtro = document.getElementById("filtroStatus").value;
+    const texto = (m.patrimonio + " " + m.modelo + " " + m.cliente).toLowerCase();
+    if (termo && !texto.includes(termo)) return false;
+    if (filtro === "fora") return estaFora(m);
+    if (filtro === "atrasadas") return estaAtrasada(m);
+    if (filtro === "disponiveis") return estaDisponivel(m);
+    if (filtro && m.status !== filtro) return false;
+    return true;
+  }
+
+  // link do Google Maps (sem chave, só um endereço na busca)
+  function linkMapa(m) {
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m.endereco);
+  }
+
+  // botões de ação de cada máquina
+  function botoesAcao(m) {
+    let h = "";
+    if (m.endereco && estaFora(m)) h += "<a class='acao mapa' target='_blank' rel='noopener' href='" + linkMapa(m) + "'>📍 Ver no mapa</a>";
+    if (m.endereco && ETAPAS_OFICINA.includes(m.status)) h += "<a class='acao mapa' target='_blank' rel='noopener' href='" + linkMapa(m) + "'>📍 Origem no mapa</a>";
+    if (ETAPAS_OFICINA.includes(m.status)) {
+      h += "<button class='acao mover' onclick=\"mudarEtapa('" + m.patrimonio + "')\">Avançar etapa</button>";
+    }
+    if (estaDisponivel(m)) h += "<button class='acao sair' onclick=\"prepararSaida('" + m.patrimonio + "')\">Locar / enviar</button>";
+    if (estaFora(m)) h += "<button class='acao liberar' onclick=\"devolver('" + m.patrimonio + "')\">Registrar devolução</button>";
+    return h;
+  }
+
+  // avança a etapa dentro da oficina: revisão -> processo -> (aguardando peça) -> pronta
+  function mudarEtapa(pat) {
+    const m = maquinas.find(x => x.patrimonio === pat);
+    if (!m) return;
+    const escolha = prompt("Nova etapa para a máquina " + pat + ":\n1 = Em revisão\n2 = Em processo\n3 = Aguardando peça\n4 = Pronta na oficina");
+    const mapa = { "1":"Em revisão", "2":"Em processo", "3":"Aguardando peça", "4":"Pronta na oficina" };
+    if (!mapa[escolha]) return;
+    m.status = mapa[escolha];
+    m.data = hoje();
+    salvar(maquinas);
+    desenharTudo();
+  }
+
+  // devolução: máquina volta para a oficina, esperando revisão
+  function devolver(pat) {
+    const m = maquinas.find(x => x.patrimonio === pat);
+    if (!m) return;
+    m.status = "Em revisão";
+    m.motivo = "Devolução";
+    m.prazo = "";
+    m.data = hoje();
+    salvar(maquinas);
+    desenharTudo();
+  }
+
+  // atalho: leva para a tela de saída já com o patrimônio preenchido
+  function prepararSaida(pat) {
+    irParaTela("saida");
+    document.getElementById("saiPatrimonio").value = pat;
+  }
+
+  function desenharTabela() {
+    const corpo = document.getElementById("corpoTabela");
+    const cartoes = document.getElementById("listaCartoes");
+    corpo.innerHTML = "";
+    cartoes.innerHTML = "";
+    const visiveis = maquinas.filter(passaNoFiltro);
+    if (visiveis.length === 0) { cartoes.innerHTML = "<div class='vazio'>Nenhuma máquina encontrada.</div>"; }
+    visiveis.forEach(m => {
+      const atrasada = estaAtrasada(m);
+      const prazoTxt = (formatar(m.prazo) || "-") + (atrasada ? " (vencido)" : "");
+
+      const tr = document.createElement("tr");
+      if (atrasada) tr.className = "atrasado";
+      tr.innerHTML =
+        "<td>" + m.patrimonio + "</td><td>" + m.modelo + "</td>" +
+        "<td><span class='" + classeStatus(m.status) + "'>" + m.status + "</span></td>" +
+        "<td>" + (m.cliente || "-") + "</td><td>" + (m.motivo || "-") + "</td>" +
+        "<td>" + formatar(m.data) + "</td><td>" + prazoTxt + "</td>" +
+        "<td>" + botoesAcao(m) + "</td>";
+      corpo.appendChild(tr);
+
+      const div = document.createElement("div");
+      div.className = "maq" + (atrasada ? " atrasado" : "");
+      div.innerHTML =
+        "<div class='maq-topo'><span class='maq-pat'>#" + m.patrimonio + "</span>" +
+        "<span class='" + classeStatus(m.status) + "'>" + m.status + "</span></div>" +
+        "<div class='maq-modelo'>" + m.modelo + "</div>" +
+        (m.cliente ? "<div class='maq-linha'>Cliente: <b>" + m.cliente + "</b></div>" : "") +
+        (m.endereco ? "<div class='maq-linha'>Endereço: <b>" + m.endereco + "</b></div>" : "") +
+        (m.motivo ? "<div class='maq-linha'>Motivo: <b>" + m.motivo + "</b></div>" : "") +
+        (m.defeito ? "<div class='maq-linha'>Defeito: <b>" + m.defeito + "</b></div>" : "") +
+        "<div class='maq-linha'>Atualizado em " + formatar(m.data) + "</div>" +
+        (m.prazo ? "<div class='maq-linha alerta'>Devolver até " + prazoTxt + "</div>" : "") +
+        "<div class='maq-acoes'>" + botoesAcao(m) + "</div>";
+      cartoes.appendChild(div);
+    });
+  }
+
+  function desenharTudo() { desenharCartoes(); desenharTabela(); }
+
+  document.getElementById("busca").addEventListener("input", desenharTabela);
+  document.getElementById("filtroStatus").addEventListener("change", desenharTabela);
+
+  function mensagem(id, texto, tipo) {
+    const el = document.getElementById(id);
+    el.textContent = texto;
+    el.className = "aviso " + tipo;
+  }
+
+  // entrada na oficina
+  document.getElementById("formEntrada").addEventListener("submit", e => {
+    e.preventDefault();
+    const patrimonio = document.getElementById("entPatrimonio").value.trim();
+    const dados = {
+      patrimonio: patrimonio,
+      modelo: document.getElementById("entModelo").value,
+      status: document.getElementById("entEtapa").value,
+      cliente: document.getElementById("entCliente").value.trim(),
+      endereco: document.getElementById("entEndereco").value.trim(),
+      motivo: document.getElementById("entMotivo").value,
+      defeito: document.getElementById("entDefeito").value.trim(),
+      data: hoje(),
+      prazo: ""
+    };
+    const i = maquinas.findIndex(m => m.patrimonio === patrimonio);
+    if (i >= 0) maquinas[i] = dados; else maquinas.push(dados);
+    salvar(maquinas);
+    e.target.reset();
+    mensagem("msgEntrada", "Máquina " + patrimonio + " registrada: " + dados.status + ".", "ok");
+  });
+
+  // saída para o cliente (só máquinas disponíveis)
+  document.getElementById("formSaida").addEventListener("submit", e => {
+    e.preventDefault();
+    const patrimonio = document.getElementById("saiPatrimonio").value.trim();
+    const i = maquinas.findIndex(m => m.patrimonio === patrimonio);
+    if (i < 0) { mensagem("msgSaida", "Patrimônio não encontrado. Dê entrada nela primeiro.", "erro"); return; }
+    if (!estaDisponivel(maquinas[i])) { mensagem("msgSaida", "Essa máquina está como \"" + maquinas[i].status + "\" e ainda não está disponível.", "erro"); return; }
+    const tipo = document.getElementById("saiTipo").value;
+    maquinas[i].status = tipo;
+    maquinas[i].cliente = document.getElementById("saiCliente").value.trim();
+    maquinas[i].endereco = document.getElementById("saiEndereco").value.trim();
+    maquinas[i].data = hoje();
+    maquinas[i].prazo = tipo === "Emprestada" ? document.getElementById("saiPrazo").value : "";
+    salvar(maquinas);
+    e.target.reset();
+    mensagem("msgSaida", "Saída da máquina " + patrimonio + " registrada.", "ok");
+  });
+
+  desenharTudo();
+</script>
+
+</body>
+</html>
